@@ -127,8 +127,8 @@ class DataManager:
         reg_id: str,
         lectura_actual: str,
         lecturista: str,
-        observ_1: str,
-        observ_2: str,
+        # observ_1: str,
+        # observ_2: str,
     ):
         for reg in self.data["rutas"].get(ruta_id, []):
             if reg["id"] == reg_id:
@@ -140,8 +140,8 @@ class DataManager:
                 reg["hora_lectura"] = hora_str
                 reg["lecturista"] = lecturista
                 reg["lectura_actual"] = lectura_actual
-                reg["observ_1"] = observ_1
-                reg["observ_2"] = observ_2
+                # reg["observ_1"] = observ_1
+                # reg["observ_2"] = observ_2
                 reg["estado"] = "completado"
 
                 # Sincronizamos las columnas exactas del TXT (0-indexed)
@@ -150,8 +150,8 @@ class DataManager:
                 raw[23] = hora_str
                 raw[24] = lecturista
                 raw[25] = lectura_actual
-                raw[30] = observ_1
-                raw[31] = observ_2
+                # raw[30] = observ_1
+                # raw[31] = observ_2
                 break
 
         self.save_state()

@@ -213,56 +213,118 @@ def main(page: ft.Page):
             bgcolor=ft.Colors.WHITE,
         )
 
+        todos = dm.data["rutas"].get(ruta_id, [])
         lista = ft.ListView(spacing=10, padding=16, expand=True)
-        for reg in dm.data["rutas"].get(ruta_id, []):
-            done = reg["estado"] == "completado"
 
-            def open_form(_, item=reg):
-                selected_registro["data"] = item
-                render_form(ruta_id, item)
+        def poblar_lista(filtro: str = ""):
+            lista.controls.clear()
+            q = filtro.strip().lower()
 
-            lista.controls.append(
-                ft.Container(
-                    content=ft.Row(
-                        [
-                            ft.Column(
+            filtrados = []
+            for reg in todos:
+                if not q:
+                    filtrados.append(reg)
+                    continue
+                nombre = reg.get("nombre", "").lower()
+                persona_cuenta = reg.get("persona_cuenta", "").lower()
+                cuenta_sum = reg.get("cuenta_suministro", "").lower()
+                orden = reg.get("orden_ruta", "").lower()
+
+                if q in nombre or q in persona_cuenta or q in cuenta_sum or q == orden or q in orden:
+                    filtrados.append(reg)
+
+            if not filtrados:
+                lista.controls.append(
+                    ft.Container(
+                        content=ft.Text(
+                            "No se encontraron resultados.",
+                            color="#64748B",
+                            text_align=ft.TextAlign.CENTER,
+                        ),
+                        padding=20,
+                        alignment=ft.Alignment.CENTER,
+                    )
+                )
+            else:
+                for reg in filtrados:
+                    done = reg["estado"] == "completado"
+
+                    def open_form(_, item=reg):
+                        selected_registro["data"] = item
+                        render_form(ruta_id, item)
+
+                    lista.controls.append(
+                        ft.Container(
+                            content=ft.Row(
                                 [
-                                    ft.Text(
-                                        f"#{reg['orden_ruta']} — {reg['direccion']}",
-                                        size=14,
-                                        weight=ft.FontWeight.W_600,
+                                    ft.Column(
+                                        [
+                                            ft.Text(
+                                                f"#{reg['orden_ruta']} — {reg['direccion']}",
+                                                size=14,
+                                                weight=ft.FontWeight.W_600,
+                                            ),
+                                            ft.Text(
+                                                f"{reg['nombre']} | Cuenta: {reg['persona_cuenta']} | Sum: {reg['cuenta_suministro']}",
+                                                size=12,
+                                                color="#64748B",
+                                            ),
+                                        ],
+                                        spacing=2,
+                                        expand=True,
                                     ),
-                                    ft.Text(
-                                        f"{reg['nombre']} | Suministro: {reg['cuenta_suministro']}",
-                                        size=12,
-                                        color="#64748B",
+                                    ft.Container(
+                                        content=ft.Text(
+                                            "Hecho" if done else "Pendiente",
+                                            size=11,
+                                            color=ft.Colors.WHITE,
+                                            weight=ft.FontWeight.BOLD,
+                                        ),
+                                        bgcolor=ft.Colors.GREEN_600 if done else ft.Colors.AMBER_700,
+                                        padding=ft.Padding.symmetric(horizontal=10, vertical=4),
+                                        border_radius=12,
                                     ),
                                 ],
-                                spacing=2,
-                                expand=True,
                             ),
-                            ft.Container(
-                                content=ft.Text(
-                                    "Hecho" if done else "Pendiente",
-                                    size=11,
-                                    color=ft.Colors.WHITE,
-                                    weight=ft.FontWeight.BOLD,
-                                ),
-                                bgcolor=ft.Colors.GREEN_600 if done else ft.Colors.AMBER_700,
-                                padding=ft.Padding.symmetric(horizontal=10, vertical=4),
-                                border_radius=12,
-                            ),
-                        ],
+                            padding=14,
+                            bgcolor=ft.Colors.WHITE,
+                            border_radius=12,
+                            ink=True,
+                            on_click=open_form,
+                        )
+                    )
+            page.update()
+
+        def on_buscar(e):
+            poblar_lista(e.control.value)
+
+        def on_limpiar(_):
+            tf_buscar.value = ""
+            poblar_lista("")
+
+        tf_buscar = ft.TextField(
+            hint_text="Buscar por nombre, cuenta u orden...",
+            prefix_icon=ft.Icons.SEARCH,
+            suffix=ft.IconButton(ft.Icons.CLEAR, on_click=on_limpiar),
+            bgcolor=ft.Colors.WHITE,
+            border_radius=12,
+            on_change=on_buscar,
+        )
+
+        page.add(
+            ft.Column(
+                [
+                    ft.Container(
+                        content=tf_buscar,
+                        padding=ft.Padding.symmetric(horizontal=16, vertical=10),
                     ),
-                    padding=14,
-                    bgcolor=ft.Colors.WHITE,
-                    border_radius=12,
-                    ink=True,
-                    on_click=open_form,
-                )
+                    lista,
+                ],
+                expand=True,
+                spacing=0,
             )
-        page.add(lista)
-        page.update()
+        )
+        poblar_lista("")
 
     def render_form(ruta_id: str, reg: dict):
         page.clean()
@@ -361,7 +423,7 @@ def main(page: ft.Page):
                         [
                             fotos_preview,
                             ft.OutlinedButton(
-                                content="Tomar / Elegir foto",
+                                content="Elegir foto",
                                 icon=ft.Icons.CAMERA_ALT_ROUNDED,
                                 disabled=len(reg["fotos"]) >= 2,
                                 on_click=on_agregar_foto,
